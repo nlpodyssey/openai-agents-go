@@ -185,7 +185,7 @@ type ToolCallOutputItem struct {
 	RawItem ToolCallOutputRawItem
 
 	// The output of the tool call. This is whatever the tool call returned; the `raw_item`
-	// contains a string representation of the output.
+	// contains the representation sent to the model.
 	Output any
 
 	// Always `tool_call_output_item`.

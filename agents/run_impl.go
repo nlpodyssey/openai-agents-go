@@ -888,18 +888,24 @@ func (runImpl) ExecuteFunctionToolCalls(
 	for i, result := range results {
 		toolRun := toolRuns[i]
 
-		var strResult string
+		var output responses.ResponseInputItemFunctionCallOutputOutputUnionParam
 		switch v := result.(type) {
 		case string:
-			strResult = v
+			output.OfString = param.NewOpt(v)
 		case []byte:
-			strResult = string(v)
+			output.OfString = param.NewOpt(string(v))
+		case responses.ResponseFunctionCallOutputItemListParam:
+			if v == nil {
+				output.OfString = param.NewOpt("null")
+			} else {
+				output.OfResponseFunctionCallOutputItemArray = v
+			}
 		default:
 			out, err := json.Marshal(v)
 			if err != nil {
 				return nil, err
 			}
-			strResult = string(out)
+			output.OfString = param.NewOpt(string(out))
 		}
 
 		functionToolResults[i] = FunctionToolResult{
@@ -908,7 +914,7 @@ func (runImpl) ExecuteFunctionToolCalls(
 			RunItem: ToolCallOutputItem{
 				Agent: agent,
 				RawItem: ResponseInputItemFunctionCallOutputParam(
-					ItemHelpers().ToolCallOutputItem(toolRun.ToolCall, strResult)),
+					ItemHelpers().toolCallOutputItem(toolRun.ToolCall, output)),
 				Output: result,
 				Type:   "tool_call_output_item",
 			},
