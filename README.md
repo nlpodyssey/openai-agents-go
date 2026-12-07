@@ -148,6 +148,26 @@ func main() {
 }
 ```
 
+### Images in function tool output
+
+With the Responses API, a function tool can return a
+`responses.ResponseFunctionCallOutputItemListParam` to send text and images
+together. For example, a tool that loads a conversation can return:
+
+```go
+return responses.ResponseFunctionCallOutputItemListParam{
+	responses.ResponseFunctionCallOutputItemParamOfInputText(history.Text),
+	{OfInputImage: &responses.ResponseInputImageContentParam{
+		ImageURL: param.NewOpt(history.ImageURL),
+	}},
+}, nil
+```
+
+Use `responses` and `packages/param` from `github.com/openai/openai-go/v3`.
+The image can be an HTTPS URL or a base64 data URL. Use a vision-capable model
+with the Responses API to process the image. Chat Completions serializes the
+list as text.
+
 ## The agent loop
 
 When you call `agents.Run()`, we run a loop until we get a final output.

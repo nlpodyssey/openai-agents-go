@@ -119,6 +119,9 @@ func (f FunctionToolEnablerFunc) IsEnabled(ctx context.Context, agent *Agent) (b
 
 // NewFunctionTool creates a FunctionTool tool with automatic JSON schema generation.
 //
+// Return a responses.ResponseFunctionCallOutputItemListParam to send text,
+// images, or files as structured tool output to the Responses API.
+//
 // This helper function simplifies tool creation by automatically generating the
 // JSON schema from the Go types T (input arguments).
 // The schema is generated using struct tags and Go reflection.

@@ -135,15 +135,22 @@ func (itemHelpers) TextMessageOutput(message MessageOutputItem) string {
 }
 
 // ToolCallOutputItem creates a tool call output item from a tool call and its output.
-func (itemHelpers) ToolCallOutputItem(
+func (ih itemHelpers) ToolCallOutputItem(
 	toolCall ResponseFunctionToolCall,
 	output string,
 ) responses.ResponseInputItemFunctionCallOutputParam {
+	return ih.toolCallOutputItem(toolCall, responses.ResponseInputItemFunctionCallOutputOutputUnionParam{
+		OfString: param.NewOpt(output),
+	})
+}
+
+func (itemHelpers) toolCallOutputItem(
+	toolCall ResponseFunctionToolCall,
+	output responses.ResponseInputItemFunctionCallOutputOutputUnionParam,
+) responses.ResponseInputItemFunctionCallOutputParam {
 	return responses.ResponseInputItemFunctionCallOutputParam{
 		CallID: param.NewOpt(toolCall.CallID),
-		Output: responses.ResponseInputItemFunctionCallOutputOutputUnionParam{
-			OfString: param.NewOpt(output),
-		},
-		Type: constant.ValueOf[constant.FunctionCallOutput](),
+		Output: output,
+		Type:   constant.ValueOf[constant.FunctionCallOutput](),
 	}
 }

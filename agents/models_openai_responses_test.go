@@ -18,6 +18,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
+	"net/http"
 	"strings"
 	"testing"
 
@@ -28,6 +30,54 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+func TestOpenAIResponsesModel_FunctionToolOutputWithImage(t *testing.T) {
+	const imageURL = "https://example.com/history.png"
+	const toolCall = `{"id":"resp_1","output":[{"type":"function_call","id":"fc_1","call_id":"call_1","name":"load_history","arguments":"{}"}]}`
+	const finalMessage = `{"id":"resp_2","output":[{"type":"message","id":"msg_1","role":"assistant","status":"completed","content":[{"type":"output_text","text":"summary"}]}]}`
+	type requestBody struct {
+		Input []struct {
+			Type   string          `json:"type"`
+			CallID string          `json:"call_id"`
+			Output json.RawMessage `json:"output"`
+		} `json:"input"`
+	}
+	var requests []requestBody
+	client := NewOpenaiClient(param.Opt[string]{}, param.NewOpt("test-key"),
+		option.WithMiddleware(func(req *http.Request, _ option.MiddlewareNext) (*http.Response, error) {
+			var body requestBody
+			require.NoError(t, json.NewDecoder(req.Body).Decode(&body))
+			requests = append(requests, body)
+			response := finalMessage
+			if len(requests) == 1 {
+				response = toolCall
+			}
+			return &http.Response{
+				StatusCode: http.StatusOK,
+				Header:     http.Header{"Content-Type": {"application/json"}},
+				Body:       io.NopCloser(strings.NewReader(response)),
+			}, nil
+		}),
+	)
+	tool := NewFunctionTool("load_history", "Load text and an image", func(context.Context, struct{}) (responses.ResponseFunctionCallOutputItemListParam, error) {
+		return responses.ResponseFunctionCallOutputItemListParam{
+			responses.ResponseFunctionCallOutputItemParamOfInputText("Previous message"),
+			{OfInputImage: &responses.ResponseInputImageContentParam{ImageURL: param.NewOpt(imageURL)}},
+		}, nil
+	})
+	agent := New("assistant").WithModelInstance(NewOpenAIResponsesModel("test-model", client)).WithTools(tool)
+	runner := Runner{Config: RunConfig{TracingDisabled: true}}
+	result, err := runner.Run(t.Context(), agent, "Summarize the history")
+	require.NoError(t, err)
+	assert.Equal(t, "summary", result.FinalOutput)
+	require.Len(t, requests, 2)
+	inputs := requests[1].Input
+	require.NotEmpty(t, inputs)
+	toolOutput := inputs[len(inputs)-1]
+	assert.Equal(t, "function_call_output", toolOutput.Type)
+	assert.Equal(t, "call_1", toolOutput.CallID)
+	assert.JSONEq(t, `[{"type":"input_text","text":"Previous message"},{"type":"input_image","image_url":"https://example.com/history.png"}]`, string(toolOutput.Output))
+}
 
 func TestOpenAIResponsesModel_prepareRequest(t *testing.T) {
 	t.Run("with ModelSettings.CustomizeResponsesRequest nil", func(t *testing.T) {
