@@ -97,3 +97,14 @@ func TestWriteSeekerBuffer(t *testing.T) {
 
 	seekErr(0, -1, "WriteSeekerBuffer.Seek: invalid whence")
 }
+
+func TestWriteSeekerBuffer_GrowPastCapacity(t *testing.T) {
+	buf := WriteSeekerBuffer{b: make([]byte, 1, 4)}
+	_, err := buf.Seek(0, io.SeekEnd)
+	require.NoError(t, err)
+
+	n, err := buf.Write([]byte{1, 2, 3, 4})
+	require.NoError(t, err)
+	require.Equal(t, 4, n)
+	require.Equal(t, []byte{0, 1, 2, 3, 4}, buf.Bytes())
+}
