@@ -33,10 +33,8 @@ func (b *WriteSeekerBuffer) Write(p []byte) (int, error) {
 		return 0, nil
 	}
 	end := b.i + int64(len(p))
-	if n := end - int64(cap(b.b)); n > 0 {
+	if n := end - int64(len(b.b)); n > 0 {
 		b.b = slices.Grow(b.b, int(n))
-	}
-	if end > int64(len(b.b)) {
 		b.b = b.b[:end]
 	}
 	copy(b.b[b.i:end], p)
