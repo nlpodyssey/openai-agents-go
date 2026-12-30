@@ -269,6 +269,44 @@ func TestPgSession_GetItems(t *testing.T) {
 	})
 }
 
+func TestPgSession_GetItemsParallelCalls(t *testing.T) {
+	conn := &MockPgConn{}
+	conn.On("Exec", mock.Anything, mock.AnythingOfType("string")).Return(nil, nil).Times(3)
+	rows := NewMockPgRows([]string{
+		`{"type":"function_call_output","call_id":"call_1","output":"London"}`,
+		`{"type":"function_call_output","call_id":"call_2","output":"Paris"}`,
+		`{"type":"function_call","call_id":"call_2","name":"arrival","arguments":"{}"}`,
+	})
+	conn.On("Query", mock.Anything, mock.AnythingOfType("string"), "parallel", 3).Return(rows, nil).Once()
+	session := createMockPgSession(t, "parallel", conn)
+
+	items, err := session.GetItems(t.Context(), 3)
+	require.NoError(t, err)
+	require.Len(t, items, 2)
+	assert.Equal(t, "call_2", items[0].OfFunctionCall.CallID)
+	assert.Equal(t, "call_2", items[1].OfFunctionCallOutput.CallID.Value)
+	conn.AssertExpectations(t)
+}
+
+func TestPgSession_GetItemsLocalShellOutputID(t *testing.T) {
+	conn := &MockPgConn{}
+	conn.On("Exec", mock.Anything, mock.AnythingOfType("string")).Return(nil, nil).Times(3)
+	rows := NewMockPgRows([]string{
+		`{"type":"local_shell_call_output","id":"call_2","output":"second"}`,
+		`{"type":"local_shell_call_output","id":"call_1","output":"first"}`,
+		`{"type":"local_shell_call","id":"item_2","call_id":"call_2","action":{"type":"exec","command":["pwd"]},"status":"completed"}`,
+	})
+	conn.On("Query", mock.Anything, mock.AnythingOfType("string"), "shell", 3).Return(rows, nil).Once()
+	session := createMockPgSession(t, "shell", conn)
+
+	items, err := session.GetItems(t.Context(), 3)
+	require.NoError(t, err)
+	require.Len(t, items, 2)
+	assert.Equal(t, "call_2", items[0].OfLocalShellCall.CallID)
+	assert.Equal(t, "call_2", items[1].OfLocalShellCallOutput.ID)
+	conn.AssertExpectations(t)
+}
+
 func TestPgSession_AddItems(t *testing.T) {
 	ctx := context.Background()
 

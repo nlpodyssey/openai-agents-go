@@ -19,10 +19,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
 	"sync"
-
-	"github.com/openai/openai-go/v3/shared/constant"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -225,27 +222,7 @@ func (s *PgSession) GetItems(ctx context.Context, limit int) (_ []TResponseInput
 		return nil, fmt.Errorf("pgx rows scan error: %w", err)
 	}
 
-	// Reverse to get chronological order when using DESC
-	if limit > 0 {
-		slices.Reverse(items)
-	}
-
-	// xxx call and xxx call output must appear in pairs
-	// so remove the first item if it's a xxx call output
-	if len(items) > 0 {
-		switch *items[0].GetType() {
-		case string(constant.ValueOf[constant.FunctionCallOutput]()):
-			items = slices.Delete(items, 0, 1)
-		case string(constant.ValueOf[constant.ComputerCallOutput]()):
-			items = slices.Delete(items, 0, 1)
-		case string(constant.ValueOf[constant.LocalShellCallOutput]()):
-			items = slices.Delete(items, 0, 1)
-		case string(constant.ValueOf[constant.CustomToolCallOutput]()):
-			items = slices.Delete(items, 0, 1)
-		}
-	}
-
-	return items, nil
+	return sessionHistory(items, limit), nil
 }
 
 func (s *PgSession) AddItems(ctx context.Context, items []TResponseInputItem) error {
