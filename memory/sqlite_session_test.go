@@ -145,6 +145,44 @@ func TestSQLiteSession_GetItems(t *testing.T) {
 	})
 }
 
+func TestSQLiteSession_GetItemsParallelCalls(t *testing.T) {
+	ctx := t.Context()
+	session, err := NewSQLiteSession(ctx, SQLiteSessionParams{
+		SessionID:        "parallel",
+		DBDataSourceName: filepath.Join(t.TempDir(), "test.db"),
+	})
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, session.Close()) })
+
+	first := responses.ResponseInputItemParamOfFunctionCallOutput("London")
+	first.OfFunctionCallOutput.CallID = param.NewOpt("call_1")
+	second := responses.ResponseInputItemParamOfFunctionCallOutput("Paris")
+	second.OfFunctionCallOutput.CallID = param.NewOpt("call_2")
+	summary := responses.ResponseInputItemParamOfMessage("London to Paris", responses.EasyInputMessageRoleAssistant)
+	summary.OfMessage.Type = responses.EasyInputMessageTypeMessage
+	require.NoError(t, session.AddItems(ctx, []TResponseInputItem{
+		responses.ResponseInputItemParamOfFunctionCall(`{}`, "call_1", "departure"),
+		responses.ResponseInputItemParamOfFunctionCall(`{}`, "call_2", "arrival"),
+		first, second, summary,
+	}))
+
+	all, err := session.GetItems(ctx, 0)
+	require.NoError(t, err)
+	require.Len(t, all, 5)
+
+	items, err := session.GetItems(ctx, 3)
+	require.NoError(t, err)
+	assert.Equal(t, all[4:], items)
+
+	items, err = session.GetItems(ctx, 4)
+	require.NoError(t, err)
+	assert.Equal(t, []TResponseInputItem{all[1], all[3], all[4]}, items)
+
+	items, err = session.GetItems(ctx, 5)
+	require.NoError(t, err)
+	assert.Equal(t, all, items)
+}
+
 func TestSQLiteSession_PopItem(t *testing.T) {
 	ctx := t.Context()
 
