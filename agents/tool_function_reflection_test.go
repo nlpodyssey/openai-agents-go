@@ -341,6 +341,9 @@ func TestNewFunctionToolAny_CustomName(t *testing.T) {
 	if tool.Name != "custom_tool_name" {
 		t.Errorf("Expected tool name 'custom_tool_name', got '%s'", tool.Name)
 	}
+	if tool.Description != "Custom description" {
+		t.Errorf("Expected tool description 'Custom description', got '%s'", tool.Description)
+	}
 }
 
 func TestNewFunctionToolAny_InvalidJSON(t *testing.T) {

@@ -78,6 +78,7 @@ func NewFunctionToolAny(name string, description string, handler any) (FunctionT
 
 	return FunctionTool{
 		Name:             name,
+		Description:      description,
 		ParamsJSONSchema: schemaMap,
 		StrictJSONSchema: param.NewOpt(true),
 		OnInvokeTool: func(ctx context.Context, arguments string) (any, error) {

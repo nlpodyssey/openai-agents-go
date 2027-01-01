@@ -16,6 +16,7 @@ package agents_test
 
 import (
 	"context"
+	"encoding/json"
 	"testing"
 
 	"github.com/nlpodyssey/openai-agents-go/agents"
@@ -24,6 +25,45 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+func TestToOpenaiWithNewFunctionToolIncludesDescriptionKey(t *testing.T) {
+	type weatherArgs struct {
+		City string `json:"city"`
+	}
+	handler := func(_ context.Context, args weatherArgs) (string, error) {
+		return args.City, nil
+	}
+
+	for _, tc := range []struct {
+		name        string
+		description string
+	}{
+		{name: "non-empty description", description: "gets the current weather in a city"},
+		{name: "empty description", description: ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tool := agents.NewFunctionTool("get_weather", tc.description, handler)
+			assert.Equal(t, tc.description, tool.Description)
+
+			converted, err := agents.ChatCmplConverter().ToolToOpenai(tool)
+			require.NoError(t, err)
+			require.NotNil(t, converted)
+
+			raw, err := json.Marshal(converted)
+			require.NoError(t, err)
+
+			var payload map[string]any
+			require.NoError(t, json.Unmarshal(raw, &payload))
+
+			fnObj, ok := payload["function"].(map[string]any)
+			require.True(t, ok)
+
+			descVal, hasDesc := fnObj["description"]
+			require.True(t, hasDesc, "serialized function tool JSON must always include 'description' key: %s", string(raw))
+			assert.Equal(t, tc.description, descVal)
+		})
+	}
+}
 
 func TestToOpenaiWithFunctionTool(t *testing.T) {
 	tool := agents.FunctionTool{
