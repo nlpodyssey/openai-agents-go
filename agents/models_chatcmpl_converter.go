@@ -556,15 +556,10 @@ func (chatCmplConverter) ToolToOpenai(tool Tool) (*openai.ChatCompletionToolUnio
 		return nil, UserErrorf("hosted tools are not supported with the ChatCompletions API. Got tool %#v", tool)
 	}
 
-	var description param.Opt[string]
-	if functionTool.Description != "" {
-		description = param.NewOpt(functionTool.Description)
-	}
-
 	funcTool := openai.ChatCompletionFunctionTool(
 		openai.FunctionDefinitionParam{
 			Name:        functionTool.Name,
-			Description: description,
+			Description: param.NewOpt(functionTool.Description),
 			Parameters:  functionTool.ParamsJSONSchema,
 		},
 	)
@@ -572,14 +567,10 @@ func (chatCmplConverter) ToolToOpenai(tool Tool) (*openai.ChatCompletionToolUnio
 }
 
 func (chatCmplConverter) ConvertHandoffTool(handoff Handoff) openai.ChatCompletionToolUnionParam {
-	var description param.Opt[string]
-	if handoff.ToolDescription != "" {
-		description = param.NewOpt(handoff.ToolDescription)
-	}
 	return openai.ChatCompletionFunctionTool(
 		openai.FunctionDefinitionParam{
 			Name:        handoff.ToolName,
-			Description: description,
+			Description: param.NewOpt(handoff.ToolDescription),
 			Parameters:  handoff.InputJSONSchema,
 		},
 	)

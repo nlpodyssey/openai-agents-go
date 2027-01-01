@@ -213,6 +213,7 @@ func SafeNewFunctionTool[T, R any](name string, description string, handler func
 
 	return FunctionTool{
 		Name:             name,
+		Description:      description,
 		ParamsJSONSchema: schemaMap,
 		StrictJSONSchema: param.NewOpt(true),
 		OnInvokeTool: func(ctx context.Context, arguments string) (any, error) {
